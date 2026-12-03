@@ -1,0 +1,54 @@
+name: Build small-bar APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Make top bar smaller
+        run: |
+          python3 - <<'PY'
+          p = "SlimSocial_for_Facebook/lib/screens/home_page.dart"
+          s = open(p, encoding="utf-8").read()
+          a = "      appBar: AppBar(\n        leading: IconButton("
+          b = ("      appBar: AppBar(\n"
+               "        toolbarHeight: 36,\n"
+               "        leadingWidth: 44,\n"
+               "        iconTheme: const IconThemeData(size: 20),\n"
+               "        actionsIconTheme: const IconThemeData(size: 20),\n"
+               "        titleTextStyle: const TextStyle(\n"
+               "          fontSize: 16,\n"
+               "          fontWeight: FontWeight.w500,\n"
+               "          color: Colors.white,\n"
+               "        ),\n"
+               "        leading: IconButton(")
+          assert s.count(a) == 1, "AppBar not found"
+          s = s.replace(a, b)
+          s = s.replace("ic_messenger.png', height: 22", "ic_messenger.png', height: 18")
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+
+      - name: Build APK
+        working-directory: SlimSocial_for_Facebook
+        run: |
+          flutter pub get
+          flutter build apk --debug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SlimSocial-small-bar
+          path: SlimSocial_for_Facebook/build/app/outputs/flutter-apk/app-debug.apk
